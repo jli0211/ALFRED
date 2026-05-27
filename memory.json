@@ -1,0 +1,147 @@
+{
+  "facts": {
+    "appointment": "therapy at 10 AM",
+    "name": "Jackie"
+  },
+  "notes": [
+    {
+      "content": "Therapy appointment at 10 AM tomorrow",
+      "created": "2026-05-27T11:35:53.213810"
+    }
+  ],
+  "conversations": [
+    {
+      "date": "2026-05-27T11:25:34.128746",
+      "messages": [
+        {
+          "role": "user",
+          "content": "remember that my name is Jackie"
+        },
+        {
+          "role": "assistant",
+          "content": "Got it, I'll remember that name is Jackie."
+        },
+        {
+          "role": "user",
+          "content": "what is my name"
+        },
+        {
+          "role": "assistant",
+          "content": "name: Jackie"
+        },
+        {
+          "role": "user",
+          "content": "i have a therapy appointment tomorrow at 10 AM"
+        },
+        {
+          "role": "assistant",
+          "content": "Note saved: Therapy appointment at 10 AM tomorrow"
+        },
+        {
+          "role": "user",
+          "content": "what do i have tomorrow"
+        },
+        {
+          "role": "assistant",
+          "content": "I don't have anything stored for 'tomorrow'."
+        },
+        {
+          "role": "user",
+          "content": "what do i have tomorrow"
+        },
+        {
+          "role": "assistant",
+          "content": "1. [2026-05-27] Therapy appointment at 10 AM tomorrow"
+        },
+        {
+          "role": "user",
+          "content": "what is my name"
+        },
+        {
+          "role": "assistant",
+          "content": "name: Jackie"
+        },
+        {
+          "role": "user",
+          "content": "set volume to 50"
+        },
+        {
+          "role": "assistant",
+          "content": "Volume set to 50%."
+        },
+        {
+          "role": "user",
+          "content": "mute"
+        },
+        {
+          "role": "assistant",
+          "content": "Muted."
+        },
+        {
+          "role": "user",
+          "content": "set brightness to 80"
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness set to 80%."
+        },
+        {
+          "role": "user",
+          "content": "what wifi am i on"
+        },
+        {
+          "role": "assistant",
+          "content": "Not connected to WiFi."
+        },
+        {
+          "role": "user",
+          "content": "what is running"
+        },
+        {
+          "role": "assistant",
+          "content": "ollama                         CPU:   0.0%  MEM: 27.3%\nClaude Helper (Renderer)       CPU:   0.0%  MEM:  2.4%\nGoogle Chrome                  CPU:   0.0%  MEM:  1.0%\nMicrosoft Teams WebView Helper (Renderer) CPU:   0.0%  MEM:  0.8%\nCode Helper (Renderer)         CPU:   0.0%  MEM:  0.8%\nGoogle Chrome Helper (Renderer) CPU:   0.0%  MEM:  0.7%\nClaude                         CPU:   0.0%  MEM:  0.7%\nGoogle Chrome Helper (Renderer) CPU:   0.0%  MEM:  0.6%\nGoogle Chrome Helper (Renderer) CPU:   0.0%  MEM:  0.6%\nGoogle Chrome Helper (Renderer) CPU:   0.0%  MEM:  0.5%"
+        },
+        {
+          "role": "user",
+          "content": "how is my battery"
+        },
+        {
+          "role": "assistant",
+          "content": "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=21758051)\t15%; discharging; 1:18 remaining present: true"
+        },
+        {
+          "role": "user",
+          "content": "how much disk space do i have"
+        },
+        {
+          "role": "assistant",
+          "content": "Disk: 508.6GB used / 926.4GB total (417.7GB free)"
+        },
+        {
+          "role": "user",
+          "content": "take a screenshot"
+        },
+        {
+          "role": "assistant",
+          "content": "Screenshot saved to ~/Desktop/screenshot.png."
+        },
+        {
+          "role": "user",
+          "content": "turn on do not disturb"
+        },
+        {
+          "role": "assistant",
+          "content": "Do Not Disturb enabled."
+        },
+        {
+          "role": "user",
+          "content": "turn off do not disturb"
+        },
+        {
+          "role": "assistant",
+          "content": "Do Not Disturb disabled."
+        }
+      ]
+    }
+  ]
+}
