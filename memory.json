@@ -1,12 +1,20 @@
 {
   "facts": {
     "appointment": "therapy at 10 AM",
-    "name": "Jackie"
+    "name": "Jackie",
+    "birth_date": "February 11th, 1999",
+    "start_of_journey": "May 27th 2026",
+    "birthday": "February 11th, 1999",
+    "friend of Jacqueline": "David"
   },
   "notes": [
     {
       "content": "Therapy appointment at 10 AM tomorrow",
       "created": "2026-05-27T11:35:53.213810"
+    },
+    {
+      "content": "Gym session tomorrow at 9:00 AM",
+      "created": "2026-05-27T19:49:58.269316"
     }
   ],
   "conversations": [
@@ -142,6 +150,379 @@
           "content": "Do Not Disturb disabled."
         }
       ]
+    },
+    {
+      "date": "2026-05-27T17:03:00.634607",
+      "messages": [
+        {
+          "role": "user",
+          "content": "set volume to 50"
+        },
+        {
+          "role": "assistant",
+          "content": "Volume set to 50%."
+        },
+        {
+          "role": "user",
+          "content": "mute"
+        },
+        {
+          "role": "assistant",
+          "content": "Muted."
+        },
+        {
+          "role": "user",
+          "content": "set brightness to 80"
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness set to 80%."
+        },
+        {
+          "role": "user",
+          "content": "what wifi am i on"
+        },
+        {
+          "role": "assistant",
+          "content": "Not connected to WiFi."
+        },
+        {
+          "role": "user",
+          "content": "what is running"
+        },
+        {
+          "role": "assistant",
+          "content": "ollama                         CPU:   0.0%  MEM: 27.3%\nClaude Helper (Renderer)       CPU:   0.0%  MEM:  2.4%\nGoogle Chrome                  CPU:   0.0%  MEM:  1.0%\nMicrosoft Teams WebView Helper (Renderer) CPU:   0.0%  MEM:  0.8%\nCode Helper (Renderer)         CPU:   0.0%  MEM:  0.8%\nGoogle Chrome Helper (Renderer) CPU:   0.0%  MEM:  0.7%\nClaude                         CPU:   0.0%  MEM:  0.7%\nGoogle Chrome Helper (Renderer) CPU:   0.0%  MEM:  0.6%\nGoogle Chrome Helper (Renderer) CPU:   0.0%  MEM:  0.6%\nGoogle Chrome Helper (Renderer) CPU:   0.0%  MEM:  0.5%"
+        },
+        {
+          "role": "user",
+          "content": "how is my battery"
+        },
+        {
+          "role": "assistant",
+          "content": "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=21758051)\t15%; discharging; 1:18 remaining present: true"
+        },
+        {
+          "role": "user",
+          "content": "how much disk space do i have"
+        },
+        {
+          "role": "assistant",
+          "content": "Disk: 508.6GB used / 926.4GB total (417.7GB free)"
+        },
+        {
+          "role": "user",
+          "content": "take a screenshot"
+        },
+        {
+          "role": "assistant",
+          "content": "Screenshot saved to ~/Desktop/screenshot.png."
+        },
+        {
+          "role": "user",
+          "content": "turn on do not disturb"
+        },
+        {
+          "role": "assistant",
+          "content": "Do Not Disturb enabled."
+        },
+        {
+          "role": "user",
+          "content": "turn off do not disturb"
+        },
+        {
+          "role": "assistant",
+          "content": "Do Not Disturb disabled."
+        }
+      ]
+    },
+    {
+      "date": "2026-05-27T19:03:54.174455",
+      "messages": [
+        {
+          "role": "user",
+          "content": "move manisfestation.txt to Desktop/StudyHUD"
+        },
+        {
+          "role": "assistant",
+          "content": "Copy failed: [Errno 2] No such file or directory: '/Users/jacquelineli/Desktop/Reality.txt'"
+        },
+        {
+          "role": "user",
+          "content": "move manisfestation.txt to Desktop/StudyHUD"
+        },
+        {
+          "role": "assistant",
+          "content": "Copy failed: [Errno 2] No such file or directory: '/Users/jacquelineli/Desktop/Reality.txt'"
+        },
+        {
+          "role": "user",
+          "content": "make a copy of manisfestation.txt"
+        },
+        {
+          "role": "assistant",
+          "content": "Copy failed: [Errno 2] No such file or directory: '/Users/jacquelineli/Desktop/Reality.txt'"
+        },
+        {
+          "role": "user",
+          "content": "make a copy of manisfestation.txt"
+        },
+        {
+          "role": "assistant",
+          "content": "File not found: ~/Desktop/manifestation.txt"
+        },
+        {
+          "role": "user",
+          "content": "make a copy of manisfestation.txt"
+        },
+        {
+          "role": "assistant",
+          "content": "Copied to "
+        },
+        {
+          "role": "user",
+          "content": "make a copy of manisfestation.txt call affirmation.txt"
+        },
+        {
+          "role": "assistant",
+          "content": "Copied to ~/Desktop/affirmation.txt"
+        },
+        {
+          "role": "user",
+          "content": "move affirmation.txt to Desktop/StudyHUD"
+        },
+        {
+          "role": "assistant",
+          "content": "Moved to ~/Desktop/StudyHUD"
+        },
+        {
+          "role": "user",
+          "content": "i have an gym session tomorrow at 9:00 AM"
+        },
+        {
+          "role": "assistant",
+          "content": "Note saved: Gym session tomorrow at 9:00 AM"
+        },
+        {
+          "role": "user",
+          "content": "my birth date is February 11th, 1999"
+        },
+        {
+          "role": "assistant",
+          "content": "Got it, I'll remember that birth_date is February 11th, 1999."
+        },
+        {
+          "role": "user",
+          "content": "remember that my birthday is February 11th, 1999"
+        },
+        {
+          "role": "assistant",
+          "content": "Got it, I'll remember that birthday is February 11th, 1999."
+        },
+        {
+          "role": "user",
+          "content": "Hi alfred, i am jacqueline's friend David"
+        },
+        {
+          "role": "assistant",
+          "content": "Got it, I'll remember that friend of Jacqueline is David."
+        }
+      ]
+    },
+    {
+      "date": "2026-05-28T07:44:20.278325",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "Brightness set to 100%."
+        },
+        {
+          "role": "user",
+          "content": "gic"
+        },
+        {
+          "role": "user",
+          "content": "Yes. Make the brightness 50."
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness set to 50%."
+        },
+        {
+          "role": "user",
+          "content": "Make the brighten is 100."
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness set to 100%."
+        },
+        {
+          "role": "user",
+          "content": "Cheers."
+        },
+        {
+          "role": "assistant",
+          "content": "Opened Spotify"
+        },
+        {
+          "role": "user",
+          "content": "set brightness to 100"
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness set to 100%."
+        },
+        {
+          "role": "user",
+          "content": "set brightness to 100"
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness set to 100%."
+        },
+        {
+          "role": "user",
+          "content": "brightness 0.5"
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness set to 50%."
+        },
+        {
+          "role": "user",
+          "content": "brightness 0.5"
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness failed: invalid literal for int() with base 10: '0.5'"
+        },
+        {
+          "role": "user",
+          "content": "set brightness to 100"
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness not supported on this Mac: dlsym(0x33049d6b8, CBDisplaySetBrightness): symbol not found"
+        },
+        {
+          "role": "user",
+          "content": "set brightness to 100"
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness set to 100.0%."
+        },
+        {
+          "role": "user",
+          "content": "set brightness to 100"
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness set to 100%."
+        }
+      ]
+    },
+    {
+      "date": "2026-05-28T11:07:01.710068",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Yes. Make the brightness 50."
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness set to 50%."
+        },
+        {
+          "role": "user",
+          "content": "Make the brighten is 100."
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness set to 100%."
+        },
+        {
+          "role": "user",
+          "content": "Cheers."
+        },
+        {
+          "role": "assistant",
+          "content": "Opened Spotify"
+        },
+        {
+          "role": "user",
+          "content": "set brightness to 100"
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness set to 100%."
+        },
+        {
+          "role": "user",
+          "content": "set brightness to 100"
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness set to 100%."
+        },
+        {
+          "role": "user",
+          "content": "brightness 0.5"
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness set to 50%."
+        },
+        {
+          "role": "user",
+          "content": "brightness 0.5"
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness failed: invalid literal for int() with base 10: '0.5'"
+        },
+        {
+          "role": "user",
+          "content": "set brightness to 100"
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness not supported on this Mac: dlsym(0x33049d6b8, CBDisplaySetBrightness): symbol not found"
+        },
+        {
+          "role": "user",
+          "content": "set brightness to 100"
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness set to 100.0%."
+        },
+        {
+          "role": "user",
+          "content": "set brightness to 100"
+        },
+        {
+          "role": "assistant",
+          "content": "Brightness set to 100%."
+        },
+        {
+          "role": "user",
+          "content": "look up the latest news on Jacky Liang"
+        },
+        {
+          "role": "assistant",
+          "content": "No results found for 'latest news on Jacky Liang'."
+        },
+        {
+          "role": "user",
+          "content": "open spotify"
+        },
+        {
+          "role": "assistant",
+          "content": "Opened Spotify"
+        }
+      ]
     }
-  ]
+  ],
+  "active_file": "/Users/jacquelineli/Desktop/StudyHUD"
 }

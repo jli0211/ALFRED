@@ -2,7 +2,7 @@
 import os
 from pathlib import Path
 from brain.registry import register
-
+import memory.memory as mem
 _llm = None
 
 def init(llm):
@@ -30,24 +30,30 @@ def _read(path: str) -> str:
 
 # ── Write ────────────────────────────────────────────────────────────────────
 
-def _write(path: str, content: str) -> str:
+def _write(path: str, content: str = "") -> str:
     try:
         p = Path(path).expanduser()
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(content)
-        return f"Written to {path}"
+        mem.set_active_file(str(p))  # set as active file
+        return f"Created {path}"
     except Exception as e:
         return f"Write failed: {e}"
 
-# ── Append ───────────────────────────────────────────────────────────────────
-
-def _append(path: str, content: str) -> str:
+def _append(path: str = None, content: str = "") -> str:
     try:
+        # use active file if no path given
+        if not path:
+            path = mem.get_active_file()
+            if not path:
+                return "No active file — please specify a path."
+        
         p = Path(path).expanduser()
         p.parent.mkdir(parents=True, exist_ok=True)
         with p.open("a") as f:
             f.write(content + "\n")
-        return f"Appended to {path}"
+        mem.set_active_file(str(p))  # keep it as active file
+        return f"Added to {path}"
     except Exception as e:
         return f"Append failed: {e}"
 
@@ -57,7 +63,12 @@ def _delete(path: str) -> str:
     try:
         p = Path(path).expanduser()
         if not p.exists():
+            p = Path(f"~/Desktop/{path}").expanduser()
+        if not p.exists():
             return f"File not found: {path}"
+        # clear active file if it's the one being deleted
+        if str(p) == mem.get_active_file():
+            mem.clear_active_file()
         p.unlink()
         return f"Deleted {path}"
     except Exception as e:
@@ -95,7 +106,45 @@ def _summarize(path: str) -> str:
     return _llm.ask_llm(
         f"Summarize the following file '{path}' concisely:\n\n{content[:4000]}"
     )
+# ── Copy ─────────────────────────────────────────────────────────────────────
 
+def _copy(path: str, destination: str) -> str:
+    try:
+        import shutil
+        src = Path(path).expanduser()
+        dst = Path(destination).expanduser()
+        if not src.exists():
+            # try active file
+            active = mem.get_active_file()
+            if active:
+                src = Path(active)
+            else:
+                return f"File not found: {path}"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+        return f"Copied to {destination}"
+    except Exception as e:
+        return f"Copy failed: {e}"
+# ── Move ─────────────────────────────────────────────────────────────────────
+
+def _move(path: str, destination: str) -> str:
+    try:
+        import shutil
+        src = Path(path).expanduser()
+        dst = Path(destination).expanduser()
+
+        if not src.exists():
+            # try prepending ~/Desktop if no full path given
+            src = Path(f"~/Desktop/{path}").expanduser()
+        if not src.exists():
+            return f"File not found: {path}"
+
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(src), str(dst))
+        mem.set_active_file(str(dst))  # update active file to new location
+        return f"Moved to {destination}"
+    except Exception as e:
+        return f"Move failed: {e}"
 # ── Register ─────────────────────────────────────────────────────────────────
 
 register(
@@ -105,12 +154,12 @@ register(
 )
 register(
     "write_file",
-    'Write content to a file, creating it if needed. Needs: path (str), content (str). Example: {"action": "write_file", "path": "~/note.txt", "content": "hello"}',
+    'Create a NEW file at a specific path. Only use when user explicitly names a new file to create. Example: "create story.txt on desktop" → {"action": "write_file", "path": "~/Desktop/story.txt", "content": ""}. Do NOT use this to add content to an existing file.',
     _write
 )
 register(
     "append_file",
-    'Append content to an existing file. Needs: path (str), content (str). Example: {"action": "append_file", "path": "~/log.txt", "content": "new entry"}',
+    'Add content to the currently active file. Path is optional. Use this for ANY of these: adding sentences, writing to a file, continuing a story, "add this", "write this", "append this", text in quotes meant for a document. NEVER use search or remember for this. Examples: "add another sentence: she walked in" → {"action": "append_file", "content": "she walked in"}, "write this to file: hello" → {"action": "append_file", "content": "hello"}, \'\"She gets accepted\"\' → {"action": "append_file", "content": "She gets accepted"}',
     _append
 )
 register(
@@ -127,4 +176,14 @@ register(
     "summarize_file",
     'Summarize the contents of a file using AI. Needs: path (str). Example: user says "summarize ~/report.txt" → {"action": "summarize_file", "path": "~/report.txt"}',
     _summarize
+)
+register(
+    "copy_file",
+    'Copy a file to a new location or name. Needs: path (str, optional if active file set), destination (str). Example: "make a copy of Reality.txt called manifestation.txt" → {"action": "copy_file", "path": "~/Desktop/Reality.txt", "destination": "~/Desktop/manifestation.txt"}',
+    _copy
+)
+register(
+    "move_file",
+    'Move or rename a file. Needs: path (str), destination (str). Example: "move manifestation.txt to Desktop/StudyHUD" → {"action": "move_file", "path": "~/Desktop/manifestation.txt", "destination": "~/Desktop/StudyHUD/manifestation.txt"}',
+    _move
 )

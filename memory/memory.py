@@ -162,7 +162,32 @@ def _summarize_memory() -> str:
         return raw
     except Exception as e:
         return f"Summarize memory failed: {e}"
+# ── Active file ───────────────────────────────────────────────────────────────
 
+def set_active_file(path: str) -> str:
+    try:
+        data = _load()
+        data["active_file"] = path
+        _save(data)
+        return f"Active file set to {path}"
+    except Exception as e:
+        return f"Set active file failed: {e}"
+
+def get_active_file() -> str | None:
+    try:
+        data = _load()
+        return data.get("active_file")
+    except Exception:
+        return None
+
+def clear_active_file() -> str:
+    try:
+        data = _load()
+        data.pop("active_file", None)
+        _save(data)
+        return "Active file cleared."
+    except Exception as e:
+        return f"Clear active file failed: {e}"
 # ── Register ──────────────────────────────────────────────────────────────────
 
 register(
@@ -194,4 +219,15 @@ register(
     "summarize_memory",
     'Summarize everything ALFRED knows about the user. No extra fields needed. Example: "what do you know about me" → {"action": "summarize_memory"}',
     _summarize_memory
+)
+
+register(
+    "set_active_file",
+    'Set the active file ALFRED is working on. Needs: path (str). Example: "work on ~/Desktop/story.txt" → {"action": "set_active_file", "path": "~/Desktop/story.txt"}',
+    set_active_file
+)
+register(
+    "clear_active_file",
+    'Stop working on the current active file. No extra fields. Example: "stop editing the file" → {"action": "clear_active_file"}',
+    clear_active_file
 )

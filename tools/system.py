@@ -54,25 +54,30 @@ def _volume(level: str) -> str:
 
 def _brightness(level: str) -> str:
     try:
-        val = int(level)
+        val = float(level)
+        if val <= 1.0:
+            val = val * 100
+        val = int(val)  # ← missing this line
         if not 0 <= val <= 100:
             return "Brightness must be between 0 and 100."
 
         if os_context.is_mac():
-            script = f'tell application "System Preferences" to activate\ntell application "System Events" to tell process "System Preferences"\n    set value of slider 1 of window 1 to {val / 100}\nend tell'
-            # simpler approach using osascript
-            subprocess.run([
-                "osascript", "-e",
-                f'tell application "System Events" to key code 144'  # brightness up key
-            ])
-            # most reliable on modern macs
-            result = subprocess.run(
-                ["osascript", "-e", f'set brightness to {val / 100}'],
-                capture_output=True, text=True
-            )
-            if result.returncode != 0:
-                return f"Brightness failed: {result.stderr.strip()}"
-            return f"Brightness set to {val}%."
+            try:
+                import ctypes
+                framework = ctypes.cdll.LoadLibrary(
+                    "/System/Library/PrivateFrameworks/CoreBrightness.framework/CoreBrightness"
+                )
+                # try different symbol names across macOS versions
+                for symbol in ["CBDisplaySetBrightness", "DisplayServicesSetBrightness", "CoreDisplay_Display_SetUserBrightness"]:
+                    try:
+                        fn = getattr(framework, symbol)
+                        fn(0, ctypes.c_float(val / 100))
+                        return f"Brightness set to {val}%."
+                    except AttributeError:
+                        continue
+                return "Brightness not supported on this Mac model."
+            except Exception as e:
+                return f"Brightness failed: {e}"
 
         elif os_context.is_windows():
             script = f"(Get-WmiObject -Namespace root/WMI -Class WmiMonitorBrightnessMethods).WmiSetBrightness(1,{val})"
@@ -80,7 +85,6 @@ def _brightness(level: str) -> str:
             return f"Brightness set to {val}%."
 
         elif os_context.is_linux():
-            # works on Raspberry Pi and most Linux
             path = "/sys/class/backlight/rpi_backlight/brightness"
             max_brightness = 255
             val_mapped = int(val / 100 * max_brightness)
@@ -116,13 +120,13 @@ def _screenshot(path: str = "~/Desktop/screenshot.png") -> str:
             subprocess.run(["screencapture", "-x", save_path])
         elif os_context.is_windows():
             script = f"""
-Add-Type -AssemblyName System.Windows.Forms
-[System.Windows.Forms.Screen]::PrimaryScreen | Out-Null
-$bitmap = New-Object System.Drawing.Bitmap([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width, [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height)
-$graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-$graphics.CopyFromScreen(0, 0, 0, 0, $bitmap.Size)
-$bitmap.Save('{save_path}')
-"""
+                        Add-Type -AssemblyName System.Windows.Forms
+                        [System.Windows.Forms.Screen]::PrimaryScreen | Out-Null
+                        $bitmap = New-Object System.Drawing.Bitmap([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width, [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height)
+                        $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+                        $graphics.CopyFromScreen(0, 0, 0, 0, $bitmap.Size)
+                        $bitmap.Save('{save_path}')
+                    """
             subprocess.run(["powershell", "-Command", script])
         elif os_context.is_linux():
             subprocess.run(["scrot", save_path])

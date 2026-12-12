@@ -1,0 +1,14 @@
+# config.yaml
+ollama_host: "http://localhost:11434"
+model: "qwen3.5:9b"            # main chat model, e.g. "qwen3.5:9b" or "gpt-oss:20b" (run `ollama pull <name>` first)
+planner_model: ""          # model that picks actions; blank = same as model. A small fast one (e.g. "qwen3:4b") speeds things up
+num_ctx: 8192              # context window in tokens; Ollama's default is small and silently drops old messages
+think: false               # true lets reasoning models (qwen3.5) think before answering: smarter on hard problems, much slower
+
+voice:
+  enabled: false
+  mode: "wake_word"
+  whisper_model: "base"
+  wake_word: "hey jarvis"
+  silence_threshold: 1000
+  silence_duration: 1.5

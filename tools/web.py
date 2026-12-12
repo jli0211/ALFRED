@@ -10,29 +10,39 @@ def init(llm):
 
 # ── Search ──────────────────────────────────────────────────────────────────
 
+_NEWS_WORDS = ("news", "latest", "recent", "today", "this week", "update", "announced")
+
 def _search(query: str) -> str:
     try:
-        resp = requests.get(
-            "https://api.duckduckgo.com/",
-            params={"q": query, "format": "json", "no_redirect": 1, "no_html": 1},
-            timeout=5
-        )
-        data = resp.json()
-
-        if data.get("Answer"):
-            raw = data["Answer"]
-        elif data.get("AbstractText"):
-            raw = data["AbstractText"]
-        elif data.get("RelatedTopics"):
-            topics = [t["Text"] for t in data["RelatedTopics"] if "Text" in t]
-            raw = "\n".join(topics[:5])
-        else:
+        from ddgs import DDGS
+        ddgs = DDGS()
+        results = []
+        # news-style questions go to DuckDuckGo News first (dated, recent articles)
+        if any(w in query.lower() for w in _NEWS_WORDS):
+            try:
+                for r in ddgs.news(query, max_results=5):
+                    date = (r.get("date") or "")[:10]
+                    results.append((r["title"], r.get("body", ""), r.get("url", ""), date))
+            except Exception:
+                pass  # ddgs raises when news has no hits; fall back to regular search
+        if not results:
+            for r in ddgs.text(query, max_results=5):
+                results.append((r["title"], r.get("body", ""), r.get("href", ""), ""))
+        if not results:
             return f"No results found for '{query}'."
 
+        raw = "\n\n".join(
+            f"[{i}] {title}{f' ({date})' if date else ''}\n{body}\n{url}"
+            for i, (title, body, url, date) in enumerate(results, 1)
+        )
+        sources = "\n".join(f"  - {url}" for _, _, url, _ in results[:3] if url)
+
         if _llm:
-            return _llm.ask_llm(
-                f"Summarize this search result for '{query}' in 2-3 clean sentences:\n\n{raw}"
+            summary = _llm.complete(
+                f"Using only these search results, answer '{query}' in 2-4 clear sentences. "
+                f"Mention dates when they matter. If the results don't actually answer it, say so.\n\n{raw}"
             )
+            return f"{summary}\n\nSources:\n{sources}"
         return raw
 
     except Exception as e:
@@ -76,7 +86,7 @@ def _weather(location: str) -> str:
 
 register(
     "search",
-    'Search the web. Needs: query (str) — extract only search terms. Example: user says "search the web for black holes" → {"action": "search", "query": "black holes"}',
+    'Search the web. ONLY use when the user explicitly says "search"/"look up"/"google", or asks about recent news, live prices, or events you could not know. Do NOT use for general knowledge, explanations, coding, facts, or advice; those are "chat". Needs: query (str) — extract only search terms. Example: user says "search the web for black holes" → {"action": "search", "query": "black holes"}',
     _search
 )
 register(
