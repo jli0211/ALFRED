@@ -2,7 +2,9 @@
 import json
 from datetime import datetime
 from pathlib import Path
-from brain.registry import register
+from brain.registry import register, register_category
+
+register_category("memory", 'Remember or recall personal facts/preferences; save, list, or delete notes and appointments ("note that...", "what do I have tomorrow"); what ALFRED knows about the user; set/clear the active file.')
 
 _llm = None
 _MEMORY_FILE = Path("memory.json")

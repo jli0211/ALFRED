@@ -1,0 +1,14 @@
+(version 1)
+; ALFRED tennis sandbox: read anything, but no network and no writes
+; except the output folder and temp dirs (passed in as parameters).
+(allow default)
+(deny network*)
+(deny file-write*)
+(allow file-write*
+  (subpath (param "OUT"))
+  (subpath (param "TMP"))
+  (literal "/dev/null")
+  (literal "/dev/stdout")
+  (literal "/dev/stderr")
+  (regex #"^/dev/tty")
+  (regex #"^/dev/fd/"))

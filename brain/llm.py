@@ -6,11 +6,13 @@ from pathlib import Path
 PROMPT_PATH = Path(__file__).resolve().parent.parent / "prompts" / "system_prompt.txt"
 
 class LLM:
-    def __init__(self, model: str, host: str | None = None, num_ctx: int = 8192, think: bool = False):
+    def __init__(self, model: str, host: str | None = None, num_ctx: int = 8192, think: bool = False,
+                 keep_alive: str | int = "60m"):
         self.model = model
         self.client = ollama.Client(host=host) if host else ollama.Client()
         self.options = {"num_ctx": num_ctx}
         self.think = think
+        self.keep_alive = keep_alive  # how long Ollama keeps the model in memory after a request
         self.history = []
         self.system_prompt = self._load_system_prompt()
 
@@ -23,15 +25,23 @@ class LLM:
         """Called by main.py after memory is initialized."""
         self.history = history
 
-    def complete(self, prompt: str) -> str:
-        """One-off call that doesn't touch conversation history (for summaries etc.)."""
+    def complete(self, prompt: str, max_tokens: int | None = None, images: list[str] | None = None,
+                 format: str | dict | None = None, temperature: float | None = None) -> str:
+        """One-off call that doesn't touch conversation history (for summaries etc.).
+        images: file paths, for vision models like qwen3.5.
+        format: "json" or a JSON schema to force structured output; temperature 0 = same answer every time."""
         try:
+            user_msg = {"role": "user", "content": prompt}
+            if images:
+                user_msg["images"] = images
             response = self.client.chat(
                 model=self.model,
-                messages=[{"role": "system", "content": self.system_prompt},
-                          {"role": "user", "content": prompt}],
-                options=self.options,
+                messages=[{"role": "system", "content": self.system_prompt}, user_msg],
+                options={**self.options, **({"num_predict": max_tokens} if max_tokens else {}),
+                         **({"temperature": temperature} if temperature is not None else {})},
+                **({"format": format} if format else {}),
                 think=self.think,
+                keep_alive=self.keep_alive,
             )
             return response["message"]["content"]
         except Exception as e:
@@ -45,6 +55,7 @@ class LLM:
                 messages=[{"role": "system", "content": self.system_prompt}] + self.history,
                 options=self.options,
                 think=self.think,
+                keep_alive=self.keep_alive,
             )
             reply = response["message"]["content"]
             self.history.append({"role": "assistant", "content": reply})

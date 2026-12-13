@@ -1,6 +1,8 @@
 # tools/apps.py
 import subprocess
-from brain.registry import register
+from brain.registry import register, register_category
+
+register_category("apps", 'Open or close/quit an application (Safari, Spotify, Notes, Chrome...).')
 from brain import os_context
 
 def _open(target: str) -> str:

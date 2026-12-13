@@ -9,7 +9,16 @@ import tools.apps
 import tools.web
 import tools.files
 import tools.system
+import tools.timers
+import tools.music
+import tools.clipboard
+import tools.screen
+import tools.terminal
+import tools.messages
+import tools.briefing
+import tools.tennis
 import memory.memory
+from brain import helpers
 import yaml
 
 console = Console()
@@ -36,23 +45,29 @@ def main():
     console.print(f"[cyan]Model: {model} (planner: {planner_model})[/cyan]")
 
     num_ctx = config.get("num_ctx", 8192)
-    llm = LLM(model, host=host, num_ctx=num_ctx, think=config.get("think", False))
+    keep_alive = config.get("keep_alive", "60m")
+    llm = LLM(model, host=host, num_ctx=num_ctx, think=config.get("think", False), keep_alive=keep_alive)
     tools.web.init(llm)
     tools.files.init(llm)
     memory.memory.init(llm)
+    for t in (tools.clipboard, tools.screen, tools.terminal, tools.messages):
+        t.init(llm)
+    tools.briefing.init(llm, config.get("home_location", ""))
+    tools.tennis.init(llm, config.get("tennis", {}))
 
     last_history = memory.memory.load_last_conversation()
     if last_history:
         llm.load_history(last_history)
         console.print(f"[cyan]Restored {len(last_history)} messages from last session.[/cyan]")
 
-    planner = Planner(planner_model, host=host, num_ctx=num_ctx)
+    planner = Planner(planner_model, host=host, num_ctx=num_ctx, keep_alive=keep_alive)
 
     # init voice if enabled
     if voice_enabled:
         voice_in = VoiceInput(model_size=voice_config.get("whisper_model", "base"))
         voice_out = VoiceOutput()
         wake_word = WakeWord(keyword=voice_config.get("wake_word", "alfred"))
+        helpers.set_speaker(voice_out.speak)  # timers/alarms speak when they go off
         voice_out.speak("Alfred initialized. Ready.")
     
     while True:

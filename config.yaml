@@ -3,6 +3,8 @@ ollama_host: "http://localhost:11434"
 model: "qwen3.5:9b"            # main chat model, e.g. "qwen3.5:9b" or "gpt-oss:20b" (run `ollama pull <name>` first)
 planner_model: ""          # model that picks actions; blank = same as model. A small fast one (e.g. "qwen3:4b") speeds things up
 num_ctx: 8192              # context window in tokens; Ollama's default is small and silently drops old messages
+home_location: ""         # for weather in the daily briefing, e.g. "Boston"; blank = guess from your IP
+keep_alive: "60m"          # keep the model in memory this long after each message (Ollama default: 5m). Uses ~8 GB while loaded; -1 = forever
 think: false               # true lets reasoning models (qwen3.5) think before answering: smarter on hard problems, much slower
 
 voice:
@@ -12,3 +14,8 @@ voice:
   wake_word: "hey jarvis"
   silence_threshold: 1000
   silence_duration: 1.5
+
+tennis:
+  root: "~/GitHub/TennisPrediction"   # read-only; ALFRED never writes there
+  python: ""                          # blank = <root>/.venv/bin/python
+  briefing: true                      # include paper-trading results in "good morning"

@@ -1,7 +1,9 @@
 # tools/files.py
 import os
 from pathlib import Path
-from brain.registry import register
+from brain.registry import register, register_category
+
+register_category("files", 'Read, create, write, append to, summarize, list, copy, move, or delete files and folders; add text to the file being written.')
 import memory.memory as mem
 _llm = None
 

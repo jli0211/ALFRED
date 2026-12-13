@@ -1,7 +1,9 @@
 # tools/system.py
 import subprocess
 import shutil
-from brain.registry import register
+from brain.registry import register, register_category
+
+register_category("system", 'Computer settings and status: volume, mute, brightness, lock screen, save a screenshot file, battery, wifi, disk space, running processes, do not disturb.')
 from brain import os_context
 
 # ── Volume ────────────────────────────────────────────────────────────────────
