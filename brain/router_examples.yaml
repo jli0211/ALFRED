@@ -1,0 +1,214 @@
+# Example phrases for the embedding router (brain/router.py).
+# A new message goes to the action whose examples it is most similar to.
+# More varied examples = better routing. Phrases you correct with /bad are added
+# automatically to logs/learned_examples.jsonl, so you rarely need to edit this file.
+# Keep these DIFFERENT from tests/routing_cases.yaml, which checks the router on phrases it has never seen.
+
+chat:
+  - what is a closure in python
+  - explain how compound interest works
+  - write me a haiku about autumn
+  - why is the sky blue
+  - help me debug this function
+  - give me ideas for a birthday gift
+  - how do I make pasta carbonara
+  - what's the difference between TCP and UDP
+  - tell me a joke
+  - thanks, that's helpful
+  - can you rephrase that more formally
+  - what should I name my cat
+  - who was Napoleon
+  - summarize the plot of Hamlet
+  - how are you doing today
+  - translate good morning into French
+  - what does idempotent mean
+  - tell me a fun fact about tennis
+  - how do I improve my backhand
+exit:
+  - bye
+  - goodbye alfred
+  - quit
+  - exit
+  - that's all for now, shut down
+open:
+  - open Spotify
+  - launch Safari
+  - start Visual Studio Code
+  - bring up Finder
+  - open the Notes app
+close:
+  - close Chrome
+  - quit Slack
+  - kill the Zoom app
+  - close Preview
+search:
+  - search the web for black holes
+  - look up the latest iPhone reviews
+  - google how tall the Eiffel Tower is
+  - find news about the election
+  - what's the latest news on SpaceX
+browse:
+  - go to github.com
+  - open the website nytimes.com
+  - visit youtube.com
+weather:
+  - what's the weather like
+  - is it going to rain today
+  - weather in Boston
+  - how cold is it outside
+remember:
+  - remember that my name is Jackie
+  - remember my wifi password hint is blue
+  - remember that I'm allergic to peanuts
+recall:
+  - what is my name
+  - what did I tell you my favorite color was
+  - do you remember my birthday
+add_note:
+  - note that I have a meeting at 3pm
+  - add a note to buy groceries
+  - jot down that the dentist is on Friday
+list_notes:
+  - show my notes
+  - what do i have tomorrow
+  - any reminders?
+  - read me my notes
+delete_note:
+  - delete note 2
+  - remove the first note
+summarize_memory:
+  - what do you know about me
+  - what have you remembered about me
+set_active_file:
+  - work on ~/Desktop/story.txt
+  - let's edit my essay draft file
+clear_active_file:
+  - stop editing the file
+  - close the file we're working on
+read_file:
+  - read ~/notes.txt
+  - show me what's in todo.txt
+write_file:
+  - create story.txt on desktop
+  - make a new file called ideas.md
+append_file:
+  - "add another sentence: she walked in"
+  - "write this to file: hello"
+  - append a line to the file
+delete_file:
+  - delete ~/old.txt
+  - remove the file draft2.txt
+list_files:
+  - list files in ~/Documents
+  - what's in my Downloads folder
+summarize_file:
+  - summarize ~/report.txt
+  - give me the gist of notes.md
+copy_file:
+  - make a copy of Reality.txt called manifestation.txt
+  - duplicate the report file
+move_file:
+  - move manifestation.txt to Desktop/StudyHUD
+  - move the essay into my Documents folder
+volume:
+  - set volume to 50
+  - mute
+  - turn the sound up
+  - make it quieter
+brightness:
+  - set brightness to 80
+  - make the screen brighter
+  - dim the display
+lock:
+  - lock my screen
+  - lock the computer
+screenshot:
+  - take a screenshot
+  - screenshot to ~/Desktop/pic.png
+  - grab a screen capture
+battery:
+  - how is my battery
+  - how much charge do I have left
+wifi:
+  - what wifi am i on
+  - which network am I connected to
+disk:
+  - how much disk space do i have
+  - is my drive almost full
+processes:
+  - what is running
+  - what apps are using the most CPU
+dnd:
+  - turn on do not disturb
+  - turn off focus mode
+set_timer:
+  - set a 10 minute timer
+  - remind me in 20 minutes to stretch
+  - timer for 45 seconds
+  - start a pomodoro for 25 minutes
+set_alarm:
+  - wake me up at 7am
+  - remind me at 5pm to call mom
+  - set an alarm for 6:30
+list_timers:
+  - what timers do I have
+  - how long is left on my timer
+cancel_timer:
+  - cancel the stretch reminder
+  - stop the timer
+  - turn off my alarm
+music:
+  - pause the music
+  - skip this song
+  - next track
+  - resume playing
+now_playing:
+  - what song is this
+  - what's playing right now
+play_music:
+  - play some Taylor Swift
+  - put on some lo-fi beats
+  - play my workout playlist
+clipboard:
+  - what's on my clipboard
+  - summarize what I copied
+  - translate my clipboard to Spanish
+  - make the copied email more polite
+copy_text:
+  - copy my address 12 Main St
+  - "put this on my clipboard: see you at 8"
+look_at_screen:
+  - what's on my screen
+  - explain this error
+  - can you see what I'm looking at
+  - read what's in this window
+run_command:
+  - how big is my downloads folder
+  - run git status in ~/GitHub/ALFRED
+  - what's my IP address
+  - how many python files are in this project
+send_message:
+  - text mom that I'll be late
+  - send a message to Alex saying I'm outside
+  - imessage Sam happy birthday
+send_email:
+  - email Professor Kim that I'll miss class Friday
+  - draft an email to my landlord about the leak
+briefing:
+  - good morning
+  - brief me
+  - what's going on today
+  - catch me up
+tennis_analyze:
+  - how much did X06 make last month, graph it
+  - compare the top 5 strategies by profit in a bar chart
+  - graph all my paper accounts
+  - which strategy had the best hit rate
+  - show me the drawdown for Z03
+tennis_accounts:
+  - how are my paper accounts doing
+  - what's my paper bankroll
+tennis_predict:
+  - who wins Sinner vs Alcaraz on clay
+  - predict Djokovic versus Medvedev
+  - what are the odds Zverev beats Ruud

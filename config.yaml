@@ -5,6 +5,9 @@ planner_model: ""          # model that picks actions; blank = same as model. A 
 num_ctx: 8192              # context window in tokens; Ollama's default is small and silently drops old messages
 home_location: ""         # for weather in the daily briefing, e.g. "Boston"; blank = guess from your IP
 keep_alive: "60m"          # keep the model in memory this long after each message (Ollama default: 5m). Uses ~8 GB while loaded; -1 = forever
+router: true               # route by similarity first (fast); false = LLM-only planner
+embed_model: "nomic-embed-text"   # for the router; run `ollama pull nomic-embed-text` once
+history_chars: 2500        # how much recent conversation chat sends to the model (~4 chars/token). More = better memory, slower replies
 think: false               # true lets reasoning models (qwen3.5) think before answering: smarter on hard problems, much slower
 
 voice:
