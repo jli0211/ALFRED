@@ -1,6 +1,7 @@
 # brain/helpers.py
 # Small shared helpers for tools: AppleScript, notifications, yes/no confirmation.
 import subprocess
+from brain import hud
 
 _speaker = None  # set by main.py when voice is on, so background alerts are spoken
 
@@ -24,6 +25,7 @@ def notify(title: str, message: str, sound: str = "Glass"):
 def announce(message: str):
     """Alert from a background thread (timers): terminal line + notification + voice."""
     print(f"\n\a⏰ ALFRED: {message}\nYou: ", end="", flush=True)
+    hud.emit("alert", text=message)
     notify("ALFRED", message)
     if _speaker:
         try:

@@ -6,7 +6,7 @@
 # Databases are opened with mode=ro. Profit numbers come from the project's own strategy replays and paper
 # ledger via tennis_lib/tp_data.py; the model only filters, aggregates, and plots them.
 import ast, json, os, re, subprocess, tempfile
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from brain.registry import register, register_category
 
@@ -137,7 +137,8 @@ Options:
   {{"report": "strategy_report", "args": {{"strategy": "<id or list of ids>", "days": N | null, "start": "YYYY-MM-DD" | null, "end": ... , "chart": true}}}}
       profit/results of ONE or a FEW named strategies over a period
   {{"report": "compare_strategies", "args": {{"top": N, "by": "net_pnl|hit_rate|return_on_committed|max_drawdown|entries", "days": N | null, "start": null, "end": null, "chart": true}}}}
-      rank/compare/best/worst strategies
+      rank/compare/best/worst strategies, AND general questions about how the software/model/system/strategies
+      did or is doing overall ("how did the tennis software do in november", "how are we doing", "results this week")
   {{"report": "paper_report", "args": {{"account": "<part of account id>" | null, "days": N | null, "start": null, "end": null, "chart": true}}}}
       paper-trading accounts, equity, bankroll over time
   {{"report": "custom"}}
@@ -160,6 +161,9 @@ _DATE_RE = re.compile(r"\b(since|after|from|starting|between|until|till|through|
 def _explicit_dates(request: str) -> dict:
     """Dates the user typed ("since Oct 28", "between oct 25 and nov 1") -> start/end, deterministically."""
     today = datetime.now()
+    month = _whole_month(request)
+    if month:
+        return month
     found = []
     for word, mon, day, year in _DATE_RE.findall(request):
         m, d = _MONTHS[mon[:3].lower()], int(day)
@@ -175,6 +179,35 @@ def _explicit_dates(request: str) -> dict:
     if word == "on":
         return {"start": date, "end": date}
     return {"start": date}
+
+_MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august",
+                "september", "october", "november", "december"]
+# "in november", "for October 2025", "during march": a whole month, no day number.
+# "may" needs a preposition in front, so "may I see..." isn't read as the month of May.
+_WHOLE_MONTH_RE = re.compile(
+    r"\b(?:(in|for|during|of|over)\s+)?(" + "|".join(_MONTH_NAMES) + r"|sept?)\b(?!\s+\d{1,2}\b)(?:\s+(\d{4}))?",
+    re.IGNORECASE)
+
+def _whole_month(request: str) -> dict:
+    """A whole month -> its first and last day. "last month" / "this month" too.
+    A month with no year means its most recent occurrence (in December, "november" = last month)."""
+    today = datetime.now()
+    text = request.lower()
+    if "last month" in text:          # ("past month" stays "last 30 days")
+        y, m = (today.year, today.month - 1) if today.month > 1 else (today.year - 1, 12)
+    elif "this month" in text:
+        y, m = today.year, today.month
+    else:
+        match = next((mt for mt in _WHOLE_MONTH_RE.finditer(request)
+                      if mt.group(2).lower() != "may" or mt.group(1)), None)
+        if not match:
+            return {}
+        name = match.group(2).lower()
+        m = 9 if name.startswith("sep") else _MONTH_NAMES.index(name) + 1
+        y = int(match.group(3)) if match.group(3) else (today.year if m <= today.month else today.year - 1)
+    last_day = (datetime(y + (m == 12), m % 12 + 1, 1) - timedelta(days=1)).day
+    end = min(datetime(y, m, last_day), today)              # the current month ends today
+    return {"start": f"{y:04d}-{m:02d}-01", "end": end.strftime("%Y-%m-%d")}
 
 def _route(request: str) -> str | None:
     """Turn common requests into one ready-made report call (reliable). None = needs custom code."""

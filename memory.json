@@ -700,6 +700,99 @@
           "content": "Opened Spotify"
         }
       ]
+    },
+    {
+      "date": "2026-12-13T18:20:11.752251",
+      "messages": [
+        {
+          "role": "user",
+          "content": "what's the difference between a list and a tuple in python"
+        },
+        {
+          "role": "assistant",
+          "content": "*   **Mutability**: Lists are mutable (changeable); tuples are immutable (unchangeable).\n*   **Performance**: Tuples are slightly faster and use less memory than lists.\n*   **Use Case**: Use lists for ordered collections of items you modify; use tuples for fixed data or as dictionary keys."
+        },
+        {
+          "role": "user",
+          "content": "open spotify"
+        },
+        {
+          "role": "assistant",
+          "content": "Opened Spotify"
+        },
+        {
+          "role": "user",
+          "content": "shut spotify"
+        },
+        {
+          "role": "assistant",
+          "content": "Opened Spotify"
+        },
+        {
+          "role": "user",
+          "content": "shut spotify"
+        },
+        {
+          "role": "assistant",
+          "content": "Opened Spotify"
+        },
+        {
+          "role": "user",
+          "content": "what's a good study strategy"
+        },
+        {
+          "role": "assistant",
+          "content": "1.  **Spaced Repetition**: Review material at increasing intervals (e.g., 1 day, 3 days, 1 week) to combat forgetting. Tools like Anki automate this.\n2.  **Active Recall**: Test yourself without looking at notes. Retrieving information strengthens memory more than passive re-reading.\n3.  **Pomodoro Technique**: Work in focused 25-minute blocks with short breaks to maintain high concentration.\n4.  **Interleaving**: Mix different subjects or types of problems within a session rather than drilling one topic repeatedly.\n5.  **Feynman Technique**: Explain concepts in simple terms as if teaching them to someone else to identify gaps in understanding.\n\nNeed help setting a specific study timer or briefing you on your notes?"
+        },
+        {
+          "role": "user",
+          "content": "shut spotify"
+        },
+        {
+          "role": "assistant",
+          "content": "Opened Spotify"
+        },
+        {
+          "role": "user",
+          "content": "shut spotify"
+        },
+        {
+          "role": "assistant",
+          "content": "Closed Spotify"
+        },
+        {
+          "role": "user",
+          "content": "what is the weather today"
+        },
+        {
+          "role": "assistant",
+          "content": "Danbury, Connecticut, US: \u2601\ufe0f  +46\u00b0F"
+        },
+        {
+          "role": "user",
+          "content": "open spotify"
+        },
+        {
+          "role": "assistant",
+          "content": "Opened Spotify"
+        },
+        {
+          "role": "user",
+          "content": "how did the tennis prediction software do in november"
+        },
+        {
+          "role": "assistant",
+          "content": "I couldn't get the analysis to run after 3 tries. Last error:\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/Users/jacquelineli/GitHub/TennisPrediction/.venv/lib/python3.13/site-packages/pandas/core/apply.py\", line 592, in compute_dict_like\n[... 690 more characters were shown to the user]"
+        },
+        {
+          "role": "user",
+          "content": "how did the tennis prediction software do in november"
+        },
+        {
+          "role": "assistant",
+          "content": "Period: 2026-11-01 to 2026-11-04   Scenario: E1_DT   Ranked by net_pnl (hypothetical backtests, each strategy separate)\n 1. Z03_apv4_scale_in                     $194.24  matches  15  entries  30  hit  53%  return  67.5%  max DD $62.74\n[... 1,131 more characters were shown to the user]"
+        }
+      ]
     }
   ],
   "active_file": "/Users/jacquelineli/Desktop/StudyHUD"

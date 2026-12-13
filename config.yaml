@@ -10,6 +10,11 @@ embed_model: "nomic-embed-text"   # for the router; run `ollama pull nomic-embed
 history_chars: 2500        # how much recent conversation chat sends to the model (~4 chars/token). More = better memory, slower replies
 think: false               # true lets reasoning models (qwen3.5) think before answering: smarter on hard problems, much slower
 
+hud:
+  enabled: true            # the orb: a window that shows what ALFRED is doing (http://127.0.0.1:8765)
+  open: true               # open the window on startup (it reuses one left open from last time)
+  port: 8765
+
 voice:
   enabled: false
   mode: "wake_word"

@@ -1,4 +1,5 @@
 # brain/registry.py
+import inspect
 _tools = {}
 _categories = {}
 
@@ -36,6 +37,16 @@ def dispatch(action: str, result: dict) -> str | None:
     tool = _tools.get(action)
     if not tool:
         return None
-    # Pass only the fields the handler needs (minus 'action')
+    handler = tool["handler"]
+    params = inspect.signature(handler).parameters
     kwargs = {k: v for k, v in result.items() if k != "action"}
-    return tool["handler"](**kwargs)
+    # Pass only the fields the handler actually takes: the model sometimes adds extras
+    if not any(p.kind == p.VAR_KEYWORD for p in params.values()):
+        kwargs = {k: v for k, v in kwargs.items() if k in params}
+    # If a required field is missing, ask for it instead of crashing
+    missing = [name for name, p in params.items()
+               if p.default is p.empty and p.kind in (p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)
+               and kwargs.get(name) in (None, "")]
+    if missing:
+        return f"I need the {' and '.join(m.replace('_', ' ') for m in missing)} for that. Try again with it included."
+    return handler(**kwargs)

@@ -5,10 +5,11 @@ from brain.registry import register, register_category
 register_category("web", 'Web search when the user says search/look up/google or asks for recent news; open/read a URL; current weather for a place.')
 
 _llm = None
+_home = ""   # config.yaml home_location: used when you don't name a place
 
-def init(llm):
-    global _llm
-    _llm = llm
+def init(llm, home_location: str = ""):
+    global _llm, _home
+    _llm, _home = llm, home_location or ""
 
 # ── Search ──────────────────────────────────────────────────────────────────
 
@@ -74,10 +75,11 @@ def _browse(url: str) -> str:
 
 # ── Weather ──────────────────────────────────────────────────────────────────
 
-def _weather(location: str) -> str:
+def _weather(location: str = "") -> str:
+    """location is optional: "what's the weather" with no place means here."""
     try:
-        if location == "auto":
-            location = ""  # wttr.in geolocates on empty string
+        if location.strip().lower() in ("", "auto", "here", "today", "current", "my location", "local"):
+            location = _home  # blank = wttr.in guesses from your IP
         resp = requests.get(
             f"https://wttr.in/{requests.utils.quote(location)}",
             params={"format": 3},
@@ -101,6 +103,7 @@ register(
 )
 register(
     "weather",
-    'Get current weather. Needs: location (str). Example: "weather in Dallas"',
+    'Get current weather. Optional: location (str); leave it out for the user\'s own location. '
+    'Examples: "weather in Dallas" → location "Dallas"; "what\'s the weather today" → no location',
     _weather
 )

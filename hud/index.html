@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ALFRED</title>
+<style>
+  :root {
+    --amber: #ffad3b;
+    --amber-dim: #8a5a1c;
+    --amber-faint: rgba(255, 173, 59, 0.18);
+    --ink: #f3d9a8;
+  }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { font-family: "SF Mono", Menlo, monospace; color: var(--ink); user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+
+  /* HUD frame: thin bars and brackets drawn with plain HTML so the text stays crisp */
+  .bar { position: fixed; left: 6%; right: 6%; height: 26px; display: flex; align-items: center;
+         gap: 14px; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+         white-space: nowrap; overflow: hidden; }
+  .bar.top { top: 3%; border-bottom: 1px solid var(--amber-faint); }
+  .bar.bottom { bottom: 3%; border-top: 1px solid var(--amber-faint); color: var(--amber-dim); }
+  .bar .fill { flex: 1; height: 3px; background: linear-gradient(90deg, var(--amber-dim), transparent); opacity: .7; }
+  .title { color: var(--amber); font-weight: 600; }
+  .chip { padding: 2px 8px; border: 1px solid var(--amber-dim); color: var(--amber); min-width: 74px; text-align: center; }
+  .chip.error { border-color: #ff4a3d; color: #ff6a5d; }
+  @media (max-width: 560px) { .bar { gap: 8px; letter-spacing: 0.08em; font-size: 10px; } .bar .fill { display: none; } }
+  #learned { transition: color .4s, text-shadow .4s; }
+  #learned.hot { color: #fff1d6; text-shadow: 0 0 10px var(--amber); }
+  .chip.offline { border-color: #444; color: #666; }
+  .corner { position: fixed; width: 22px; height: 22px; border: 1px solid var(--amber-dim); opacity: .8; }
+  .tl { top: 2%; left: 3%; border-right: 0; border-bottom: 0; }
+  .tr { top: 2%; right: 3%; border-left: 0; border-bottom: 0; }
+  .bl { bottom: 2%; left: 3%; border-right: 0; border-top: 0; }
+  .br { bottom: 2%; right: 3%; border-left: 0; border-top: 0; }
+  .side { position: fixed; top: 22%; bottom: 22%; width: 2px; background: linear-gradient(transparent, var(--amber-faint), transparent); }
+  .side.l { left: 4%; } .side.r { right: 4%; }
+
+  #label { position: fixed; left: 0; right: 0; top: 11%; text-align: center; font-size: 12px;
+           letter-spacing: 0.35em; color: var(--amber); text-transform: uppercase; opacity: 0; transition: opacity .4s; }
+  #caption { position: fixed; left: 16%; right: 16%; bottom: 9%; text-align: center; font-size: 14px;
+             line-height: 1.5; color: var(--ink); text-shadow: 0 0 12px rgba(255,160,50,.45);
+             max-height: 4.5em; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
+             transition: opacity 1.2s; }
+  #heard { font-size: 11px; color: var(--amber-dim); letter-spacing: .08em; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<canvas id="orb"></canvas>
+
+<div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+<div class="side l"></div><div class="side r"></div>
+
+<div class="bar top">
+  <span class="title">A.L.F.R.E.D</span>
+  <span class="fill"></span>
+  <span id="learned">learned 0</span>
+  <span id="model">—</span>
+  <span class="chip offline" id="state">offline</span>
+</div>
+<div id="label"></div>
+<div id="caption"><div id="heard"></div><div id="said"></div></div>
+<div class="bar bottom">
+  <span id="clock">--:--:--</span>
+  <span class="fill"></span>
+  <span id="turn">awaiting first request</span>
+</div>
+
+<script>
+// ---------------------------------------------------------------------------
+// 1. Live state from ALFRED (brain/hud.py pushes events down /events)
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+
+// Each state is a "mood": numbers the orb eases toward. The renderer below never checks the
+// state name; it only reads these numbers, so adding a state = adding one row here.
+const MOODS = {
+  //          spin  energy  core  size  hue  turbulence
+  offline:  [0.05, 0.18,  0.15, 0.97, 28, 0.0],
+  idle:     [0.18, 0.55,  0.40, 1.00, 28, 0.1],
+  listening:[0.30, 0.75,  0.55, 0.92, 34, 0.3],
+  thinking: [1.10, 0.85,  0.95, 0.96, 31, 0.6],
+  working:  [0.65, 0.80,  0.75, 1.00, 27, 0.4],
+  speaking: [0.40, 0.80,  0.70, 1.02, 30, 0.25],
+  error:    [0.50, 0.90,  0.80, 1.00, 4,  0.8],
+};
+let mood = "offline";
+const cur = { spin: 0.05, energy: 0.18, core: 0.15, size: 0.97, hue: 28, turb: 0 };
+let kick = 0;           // short bursts of brightness (each streamed chunk of a reply)
+let level = 0;          // microphone level while listening, 0..1
+const ripples = [];     // expanding rings while speaking
+let captionTimer = null;
+
+function setState(s, label) {
+  mood = MOODS[s] ? s : "idle";
+  const chip = $("state");
+  chip.textContent = s;
+  chip.className = "chip" + (s === "error" ? " error" : s === "offline" ? " offline" : "");
+  $("label").textContent = label || "";
+  $("label").style.opacity = label ? 1 : 0;
+  if (s === "error") setTimeout(() => mood === "error" && setState("idle"), 2500);
+  if (s === "idle") {   // let the last reply linger, then fade it
+    clearTimeout(captionTimer);
+    captionTimer = setTimeout(() => $("caption").style.opacity = 0, 12000);
+  }
+}
+
+// The learning flash: the next fragment flies into the shell, the core flares, and a caption says
+// what was learned. Called when you teach ALFRED with /bad <action>.
+const FLY_MS = 1800;
+function learnFlash(e) {
+  const frag = visibleFragments();               // the fragment this lesson unlocks
+  learned = e.total ?? learned + 1;
+  if (frag < MAX_FRAGMENTS) arrivals[frag] = performance.now();
+  $("learned").textContent = `learned ${learned}`;
+  $("learned").classList.add("hot");
+  setTimeout(() => $("learned").classList.remove("hot"), 2500);
+  kick = 1;
+  const now = performance.now();
+  ripples.push(now, now + 200, now + 400);
+  clearTimeout(captionTimer);
+  $("caption").style.opacity = 1;
+  $("heard").textContent = "✦ learned";
+  $("said").textContent = `"${e.text}" → ${e.action.replace(/_/g, " ")}`;
+  $("label").textContent = "learning"; $("label").style.opacity = 1;
+  setTimeout(() => { if ($("label").textContent === "learning") $("label").style.opacity = 0; }, 2500);
+  captionTimer = setTimeout(() => $("caption").style.opacity = 0, 8000);
+}
+
+function connect() {
+  const es = new EventSource("/events");
+  es.onmessage = msg => {
+    const e = JSON.parse(msg.data);
+    if (e.type === "state") setState(e.state, e.label);
+    else if (e.type === "info") {
+      if (e.model) $("model").textContent = e.model;
+      if (e.learned !== undefined) { learned = e.learned; $("learned").textContent = `learned ${learned}`; }
+    }
+    else if (e.type === "learned") learnFlash(e);
+    else if (e.type === "heard") {
+      clearTimeout(captionTimer);
+      $("caption").style.opacity = 1;
+      $("heard").textContent = "› " + e.text;
+      $("said").textContent = "";
+    }
+    else if (e.type === "token") {
+      $("said").textContent += e.text;
+      kick = Math.min(1, kick + 0.12);
+      if (Math.random() < 0.18) ripples.push(performance.now());
+    }
+    else if (e.type === "say") {       // a whole reply at once (tool results)
+      $("said").textContent = e.text.length > 280 ? e.text.slice(0, 280) + " …" : e.text;
+      kick = 1; ripples.push(performance.now());
+    }
+    else if (e.type === "level") level = e.value;
+    else if (e.type === "alert") {
+      $("caption").style.opacity = 1;
+      $("heard").textContent = "⏰ alert";
+      $("said").textContent = e.text;
+      kick = 1; ripples.push(performance.now(), performance.now() + 250);
+    }
+    else if (e.type === "turn") {
+      $("turn").textContent = `${e.action} · via ${e.via || "?"} · plan ${e.plan_s.toFixed(1)}s · total ${e.total_s.toFixed(1)}s`;
+    }
+  };
+  es.onerror = () => setState("offline");   // ALFRED quit; EventSource retries on its own
+}
+connect();
+setInterval(() => $("clock").textContent = new Date().toLocaleTimeString([], { hour12: false }), 1000);
+
+// ---------------------------------------------------------------------------
+// 2. The orb: ~2,700 points in 3D, rotated and projected onto a 2D canvas every frame
+// ---------------------------------------------------------------------------
+const canvas = $("orb"), ctx = canvas.getContext("2d");
+const trail = document.createElement("canvas"), tctx = trail.getContext("2d");   // particles + motion trails
+const glow = document.createElement("canvas"), gctx = glow.getContext("2d");     // blurred copy = bloom
+let W, H, DPR, R;
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = canvas.width = trail.width = innerWidth * DPR;
+  H = canvas.height = trail.height = innerHeight * DPR;
+  glow.width = W / 4; glow.height = H / 4;          // bloom at quarter size: cheap and softer
+  R = Math.min(W, H) * 0.33;
+}
+addEventListener("resize", resize); resize();
+
+// Seeded random numbers: the same seed gives the same "random" layout every time, so ALFRED's
+// orb looks like the same orb after a restart, and fragment #37 always sits in the same spot.
+function seeded(seed) {
+  return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const rnd = seeded(1939);                      // ALFRED's seed
+const rand = (a, b) => a + rnd() * (b - a);
+const pts = [];
+
+// a) Outer shell made of fragments: clusters of short streaks scattered over a sphere.
+//    GROWTH: a young ALFRED shows only BASE_FRAGMENTS. Every example it learns from /bad unlocks
+//    one more fragment, so the shell fills in as you teach it (up to MAX_FRAGMENTS).
+const BASE_FRAGMENTS = 70, MAX_FRAGMENTS = 300;
+let learned = 0;                               // from ALFRED: lines in logs/learned_examples.jsonl
+const arrivals = {};                           // fragment index -> when it started flying in
+for (let c = 0; c < MAX_FRAGMENTS; c++) {
+  const th = rand(0, Math.PI * 2), ph = Math.acos(rand(-1, 1));
+  const n = 6 + (rnd() * 14 | 0);
+  for (let i = 0; i < n; i++)
+    pts.push({ kind: 0, frag: c, th: th + rand(-0.12, 0.12), ph: ph + rand(-0.09, 0.09), r: rand(0.9, 1.1),
+               len: rand(0.01, 0.06), b: rand(0.35, 1), sp: rand(0.8, 1.2), ph0: rand(0, 6.28) });
+}
+const visibleFragments = () => Math.min(MAX_FRAGMENTS, BASE_FRAGMENTS + learned);
+// b) Tilted ring arcs, each spinning in its own plane
+const rings = [];
+for (let k = 0; k < 6; k++) rings.push({ tx: rand(-1.2, 1.2), tz: rand(-0.6, 0.6), r: rand(0.45, 1.2),
+                                         sp: rand(0.3, 1.2) * (k % 2 ? 1 : -1) });
+rings.forEach((ring, k) => {
+  const start = rand(0, 6.28), span = rand(1.6, 5.2);
+  for (let i = 0; i < 180; i++)
+    pts.push({ kind: 1, ring: k, th: start + span * i / 180 + rand(-0.01, 0.01), r: ring.r * rand(0.985, 1.015),
+               len: 0.035, b: rand(0.25, 0.8), sp: 1, ph0: rand(0, 6.28) });
+});
+// c) Core: a tight spiral that spins much faster than the rest
+for (let i = 0; i < 520; i++) {
+  const t = rand(0, 1);
+  pts.push({ kind: 2, th: t * 14 + rand(-0.4, 0.4), ph: rand(0.6, 2.5), r: 0.06 + 0.3 * t * t,
+             len: rand(0.08, 0.22), b: rand(0.5, 1), sp: rand(2.5, 4), ph0: rand(0, 6.28) });
+}
+
+// 3D helpers: rotate around X / Y / Z, then perspective-project to the screen
+function rotX(p, a) { const c = Math.cos(a), s = Math.sin(a); return [p[0], p[1]*c - p[2]*s, p[1]*s + p[2]*c]; }
+function rotY(p, a) { const c = Math.cos(a), s = Math.sin(a); return [p[0]*c + p[2]*s, p[1], -p[0]*s + p[2]*c]; }
+function rotZ(p, a) { const c = Math.cos(a), s = Math.sin(a); return [p[0]*c - p[1]*s, p[0]*s + p[1]*c, p[2]]; }
+function project(p, scale) {
+  const f = 3.2 / (3.2 + p[2]);                       // farther away (bigger z) = smaller
+  return [W / 2 + p[0] * R * scale * f, H / 2 + p[1] * R * scale * f, f];
+}
+
+// Where a point sits at "time" a (its angle along its path), in 3D, before the global tilt
+function pos(p, a, t) {
+  if (p.kind === 1) {
+    const ring = rings[p.ring];
+    let q = [Math.cos(p.th + a * ring.sp) * p.r, 0, Math.sin(p.th + a * ring.sp) * p.r];
+    return rotZ(rotX(q, ring.tx + Math.sin(t * 0.05 + p.ring) * 0.15), ring.tz);
+  }
+  const th = p.th + a * p.sp, ph = p.ph;
+  return [Math.sin(ph) * Math.cos(th) * p.r, Math.cos(ph) * p.r, Math.sin(ph) * Math.sin(th) * p.r];
+}
+
+let angle = 0, last = performance.now();
+const ease = (k, target, rate) => cur[k] += (target - cur[k]) * rate;
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const t = now / 1000;
+
+  // ease every number toward the current mood: smooth transitions, no jumps
+  const m = MOODS[mood], r = 1 - Math.pow(0.02, dt);
+  ease("spin", m[0], r); ease("energy", m[1], r); ease("core", m[2], r);
+  ease("size", m[3], r); ease("hue", m[4], r * 1.5); ease("turb", m[5], r);
+  kick *= Math.pow(0.15, dt);
+  level *= Math.pow(0.3, dt);
+
+  angle += dt * cur.spin;
+  const breathe = 1 + Math.sin(t * 1.3) * 0.015 + kick * 0.035 + level * 0.06;
+  const scale = cur.size * breathe;
+  const tiltX = 0.38 + Math.sin(t * 0.11) * 0.08, tiltY = t * 0.03;
+  const energy = Math.min(1.2, cur.energy + kick * 0.4 + level * 0.5);
+  const hue = cur.hue;
+
+  // fade the previous frame instead of clearing it: this leaves motion trails
+  tctx.globalCompositeOperation = "source-over";
+  tctx.fillStyle = "rgba(0,0,0,0.32)";
+  tctx.fillRect(0, 0, W, H);
+  tctx.globalCompositeOperation = "lighter";          // overlapping light adds up, like real glow
+  tctx.lineCap = "round";
+
+  const shown = visibleFragments();
+  for (const p of pts) {
+    if (p.kind === 0 && p.frag >= shown) continue;    // not learned yet
+    // a newly learned fragment flies in from far outside and lands in the shell over FLY_MS
+    let fly = 0;
+    if (p.kind === 0 && arrivals[p.frag] !== undefined) {
+      const k = (now - arrivals[p.frag]) / FLY_MS;
+      if (k >= 1) delete arrivals[p.frag];
+      else fly = Math.pow(1 - Math.max(0, k), 3);     // 1 -> 0, fast at first then settling
+    }
+    const a = angle + (p.kind === 2 ? angle * (cur.core * 0.6) : 0);
+    const jitter = cur.turb * 0.025 * Math.sin(t * 7 + p.ph0);
+    let A = pos(p, a, t), B = pos(p, a - p.len - fly * 1.2, t);   // B = a moment ago, so A-B is a streak
+    if (fly) { const out = 1 + fly * 2.2; A = A.map(v => v * out); B = B.map(v => v * (out + fly * 0.5)); }
+    A = rotY(rotX(A, tiltX), tiltY); B = rotY(rotX(B, tiltX), tiltY);
+    const pa = project(A, scale + jitter), pb = project(B, scale + jitter);
+    const depth = (pa[2] - 0.75) / 0.6;               // ~0 at the back, ~1 at the front
+    let alpha = p.b * energy * (0.15 + 0.85 * Math.max(0, Math.min(1, depth)));
+    alpha *= 0.75 + 0.25 * Math.sin(t * 2 + p.ph0);   // gentle twinkle
+    if (p.kind === 2) alpha *= 0.5 + cur.core;
+    let light = p.kind === 2 ? 66 : 42 + 16 * p.b;     // lower = deeper orange, higher = whiter
+    if (fly) { alpha = Math.max(alpha, 0.9); light = 70 + 20 * fly; }   // arriving fragments burn white-hot
+    tctx.strokeStyle = `hsla(${hue}, 100%, ${light}%, ${Math.min(1, alpha)})`;
+    tctx.lineWidth = (p.kind === 1 ? 1.1 : 1.6) * DPR * pa[2] * (1 + fly * 2.5);   // arriving = thicker
+    tctx.beginPath(); tctx.moveTo(pb[0], pb[1]); tctx.lineTo(pa[0], pa[1]); tctx.stroke();
+  }
+
+  // ripples: rings that expand out of the core while ALFRED speaks
+  while (ripples.length && now - ripples[0] > 1600) ripples.shift();
+  for (const s of ripples) {
+    const k = (now - s) / 1600;
+    if (k < 0) continue;
+    tctx.strokeStyle = `hsla(${hue}, 100%, 65%, ${0.35 * (1 - k)})`;
+    tctx.lineWidth = 2 * DPR;
+    tctx.beginPath(); tctx.ellipse(W / 2, H / 2, R * scale * (0.3 + k * 1.1), R * scale * (0.3 + k * 1.1) * 0.93, 0, 0, 6.29); tctx.stroke();
+  }
+
+  // compose: black, soft bloom, sharp particles, hot core glow, small dial
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+
+  gctx.clearRect(0, 0, glow.width, glow.height);
+  gctx.filter = "blur(6px)";
+  gctx.drawImage(trail, 0, 0, glow.width, glow.height);
+  gctx.filter = "none";
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = 1;  ctx.drawImage(glow, 0, 0, W, H); ctx.drawImage(glow, 0, 0, W, H);   // twice = stronger bloom
+  ctx.globalAlpha = 1;    ctx.drawImage(trail, 0, 0);
+
+  const coreR = R * scale * (0.32 + 0.1 * cur.core + 0.05 * kick);
+  const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, coreR);
+  g.addColorStop(0, `hsla(${hue + 10}, 100%, 72%, ${0.28 * cur.core + 0.2 * kick})`);
+  g.addColorStop(0.4, `hsla(${hue}, 100%, 55%, ${0.12 * cur.core + 0.1 * kick})`);
+  g.addColorStop(1, "hsla(0,0%,0%,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(W / 2, H / 2, coreR, 0, 6.29); ctx.fill();
+
+  drawDial(t, hue);
+  ctx.globalCompositeOperation = "source-over";
+  requestAnimationFrame(frame);
+}
+
+// the little rotating instrument in the bottom-right corner
+function drawDial(t, hue) {
+  const s = Math.min(W, H) * 0.04, x = W * 0.94 - s, y = H * 0.03 + 26 * DPR + s * 1.8;   // top-right, under the bar
+  ctx.strokeStyle = `hsla(${hue}, 90%, 60%, 0.55)`; ctx.lineWidth = 1.2 * DPR;
+  ctx.beginPath(); ctx.arc(x, y, s, 0, 6.29); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, s * 0.55, t * cur.spin * 2, t * cur.spin * 2 + 4); ctx.stroke();
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * 6.283 - t * 0.4;
+    ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * s * 0.8, y + Math.sin(a) * s * 0.8);
+    ctx.lineTo(x + Math.cos(a) * s * 0.95, y + Math.sin(a) * s * 0.95); ctx.stroke();
+  }
+  ctx.fillStyle = `hsla(${hue}, 100%, 70%, ${0.4 + 0.5 * cur.core})`;
+  ctx.beginPath(); ctx.arc(x, y, s * 0.15, 0, 6.29); ctx.fill();
+}
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

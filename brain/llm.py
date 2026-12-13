@@ -1,5 +1,6 @@
 # brain/llm.py
 import ollama
+from datetime import datetime
 from pathlib import Path
 
 # prompts/system_prompt.txt, resolved from this file so it works from any CWD
@@ -16,6 +17,7 @@ class LLM:
         self.history = []            # everything said this session (saved to memory.json)
         self.history_chars = history_chars  # but only the most recent ~this many characters are SENT to the model
         self.system_prompt = self._load_system_prompt()
+        self.last_error = None         # set when the last chat reply failed
 
     def _load_system_prompt(self) -> str:
         if PROMPT_PATH.exists() and PROMPT_PATH.read_text().strip():
@@ -63,6 +65,19 @@ class LLM:
             kept.pop(0)
         return kept
 
+    @staticmethod
+    def _with_clock(messages: list) -> list:
+        """The model has no clock: asked the time, it guesses. So the NEWEST user message is sent with
+        the current date and time attached (only in what's sent; history keeps your exact words).
+        Why the last message and not the system prompt: the model re-reads only what changed since the
+        last request, and the system prompt comes first, so changing it every minute would make it
+        re-read the whole conversation each time. Changing the last message costs almost nothing."""
+        if not messages or messages[-1]["role"] != "user":
+            return messages
+        now = datetime.now().strftime("%A, %B %-d, %Y, %-I:%M %p")   # e.g. Sunday, December 13, 2026, 6:14 PM
+        last = {**messages[-1], "content": f"{messages[-1]['content']}\n\n[Current local time: {now}]"}
+        return messages[:-1] + [last]
+
     def add_exchange(self, request: str, reply: str, max_reply_chars: int = 300) -> None:
         """Record a tool's result in history. Long tool output (tennis tables, file lists) is shortened:
         you already saw it in full, and the model only needs the gist to follow up."""
@@ -72,18 +87,32 @@ class LLM:
         self.history.append({"role": "user", "content": request})
         self.history.append({"role": "assistant", "content": reply})
 
-    def ask_llm(self, request: str) -> str:
+    def ask_llm(self, request: str, on_token=None) -> str:
+        """Chat reply. With on_token, the reply is STREAMED: Ollama sends it a few characters at a time
+        as the model writes, and on_token(text) is called for each piece, so you can show it right away
+        instead of waiting for the whole answer. The full reply is still returned at the end."""
         self.history.append({"role": "user", "content": request})
+        self.last_error = None
         try:
-            response = self.client.chat(
+            stream = self.client.chat(
                 model=self.model,
-                messages=[{"role": "system", "content": self.system_prompt}] + self._recent_history(),
+                messages=[{"role": "system", "content": self.system_prompt}] + self._with_clock(self._recent_history()),
                 options=self.options,
                 think=self.think,
                 keep_alive=self.keep_alive,
+                stream=True,          # get a generator of small chunks instead of one final message
             )
-            reply = response["message"]["content"]
+            pieces = []
+            for chunk in stream:
+                text = chunk["message"]["content"]
+                if text:
+                    pieces.append(text)
+                    if on_token:
+                        on_token(text)
+            reply = "".join(pieces)
             self.history.append({"role": "assistant", "content": reply})
             return reply
         except Exception as e:
-            return f"{e}"
+            self.history.pop()        # don't leave a question with no answer in history
+            self.last_error = str(e)
+            return f"Ollama error: {e}"

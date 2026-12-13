@@ -20,6 +20,8 @@ import tools.tennis
 import memory.memory
 from brain import helpers
 from brain import line_input
+from brain import hud
+import sys
 import yaml
 import re
 import time
@@ -51,11 +53,17 @@ def main():
     planner_model = config.get("planner_model") or model
     console.print(f"[cyan]Model: {model} (planner: {planner_model})[/cyan]")
 
+    hud_config = config.get("hud", {})
+    if hud_config.get("enabled", True):
+        url = hud.start(port=hud_config.get("port", 8765), open_window=hud_config.get("open", True))
+        console.print(f"[cyan]Orb: {url}[/cyan]" if url else "[yellow]Orb off (port in use?)[/yellow]")
+        hud.emit("info", model=model)
+
     num_ctx = config.get("num_ctx", 8192)
     keep_alive = config.get("keep_alive", "60m")
     llm = LLM(model, host=host, num_ctx=num_ctx, think=config.get("think", False), keep_alive=keep_alive,
               history_chars=config.get("history_chars", 2500))
-    tools.web.init(llm)
+    tools.web.init(llm, config.get("home_location", ""))
     tools.files.init(llm)
     memory.memory.init(llm)
     for t in (tools.clipboard, tools.screen, tools.terminal, tools.messages):
@@ -75,6 +83,7 @@ def main():
                             model=config.get("embed_model", "nomic-embed-text"), keep_alive=keep_alive)
             router.load(get_all())
             console.print(f"[cyan]Router: {len(router.examples)} examples[/cyan]")
+            hud.emit("info", learned=len(router._learned()))   # the orb's shell grows with this
         except Exception as e:
             console.print(f"[yellow]Router off ({e}). Run: ollama pull nomic-embed-text[/yellow]")
             router = None
@@ -94,8 +103,10 @@ def main():
         try:
             if voice_enabled:
                 # wait for wake word then listen
+                hud.state("idle")
                 wake_word.wait_for_wake_word()
                 voice_out.speak("Yes?")
+                hud.state("listening")
                 user_input = voice_in.listen_until_silence(
                     silence_threshold=voice_config.get("silence_threshold", 500),
                     silence_duration=voice_config.get("silence_duration", 1.5)
@@ -127,6 +138,8 @@ def main():
                             else planner.decision(wanted).get("action")
                         if intended and intended != flagged["action"]:
                             router.learn(flagged["input"], intended)
+                            hud.emit("learned", text=flagged["input"], action=intended,
+                                     total=len(router._learned()))   # orb: a new fragment flies in
                             console.print(f'[yellow]Learned:[/yellow] "{flagged["input"]}" → {intended}  '
                                           f'(undo: delete that line in logs/learned_examples.jsonl)')
                         else:
@@ -134,6 +147,8 @@ def main():
                                           "Tip: /bad <action name>, e.g. /bad play_music[/yellow]")
                 continue  # skip planning and logging for this message
 
+            hud.emit("heard", text=user_input)
+            hud.state("thinking")
             t0 = time.perf_counter()
             result = planner.decision(user_input)
             plan_s = time.perf_counter() - t0
@@ -149,28 +164,51 @@ def main():
                 break
 
             elif action == "chat":
-                llm.ask_llm(user_input)
-                memory.memory.save_conversation(llm.history)
-                response = llm.history[-1]["content"]
-                console.print(f"[green]ALFRED:[/green] {response}")
+                # Streaming: print each piece as the model writes it. The orb stays "thinking" while
+                # the model reads the prompt, then switches to "speaking" at the first word.
+                console.print("[green]ALFRED:[/green] ", end="")
+                started = False
+                def on_token(text):
+                    nonlocal started
+                    if not started:
+                        started = True
+                        hud.state("speaking")
+                    sys.stdout.write(text)
+                    sys.stdout.flush()
+                    hud.emit("token", text=text)
+                response = llm.ask_llm(user_input, on_token=on_token)
+                if llm.last_error:
+                    console.print(f"[red]{response}[/red]")
+                    hud.state("error")
+                else:
+                    print()
+                    memory.memory.save_conversation(llm.history)
                 if voice_enabled:
+                    hud.state("speaking")
                     voice_out.speak(response)
 
             else:
+                hud.state("working", label=action.replace("_", " "))
                 reply = dispatch(action, result)
                 if reply is None:
                     response = f"Unknown action: '{action}'"
                     console.print(f"[yellow]ALFRED:[/yellow] {response}")
+                    hud.state("error")
                 else:
                     llm.add_exchange(user_input, reply)  # long tool output is stored shortened
                     memory.memory.save_conversation(llm.history)
                     response = reply
                     console.print(f"[green]ALFRED:[/green] {response}")
+                    hud.emit("say", text=response)
                 if voice_enabled:
+                    hud.state("speaking")
                     voice_out.speak(response)
 
             act_s = time.perf_counter() - t1
             log_turn(user_input, result, response, {"plan": plan_s, "act": act_s}, via=planner.last_via)
+            hud.emit("turn", action=action, via=planner.last_via, plan_s=plan_s, total_s=plan_s + act_s)
+            if hud._state.get("state") != "error":
+                hud.state("idle")
 
         except (KeyboardInterrupt, EOFError):  # Ctrl-C, or Ctrl-D like in a shell
             memory.memory.save_conversation(llm.history)
@@ -178,6 +216,18 @@ def main():
             if voice_enabled:
                 voice_out.speak("Goodbye.")
             break
+
+        except Exception as e:
+            # A bug in one tool shouldn't kill ALFRED: report it, flash the orb red, keep going.
+            # The full traceback goes to logs/errors.log for debugging.
+            import traceback
+            from pathlib import Path
+            Path("logs").mkdir(exist_ok=True)
+            with open("logs/errors.log", "a") as f:
+                f.write(f"\n--- {time.strftime('%Y-%m-%d %H:%M:%S')} ---\n{traceback.format_exc()}")
+            console.print(f"[red]ALFRED: Something broke ({type(e).__name__}: {e}). "
+                          f"Details in logs/errors.log. I'm still here.[/red]")
+            hud.state("error")
 
 if __name__ == "__main__":
     main()

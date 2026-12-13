@@ -9,6 +9,7 @@ import threading
 import struct
 import pvporcupine
 import warnings
+from brain import hud
 # suppress FP16 warning
 warnings.filterwarnings("ignore", message="FP16 is not supported on CPU")
 class VoiceInput:
@@ -74,6 +75,7 @@ class VoiceInput:
 
             # check volume level
             amplitude = max(struct.unpack(f"{self.chunk_size}h", data))
+            hud.emit("level", value=min(1.0, amplitude / 12000))   # makes the orb pulse with your voice
 
             if amplitude > silence_threshold:
                 started_talking = True
